@@ -50,14 +50,25 @@ func main() {
 	fmt.Println("Connected to MCP Server!")
 	fmt.Println()
 
-	// Discover available tools.
-	for tool, err := range session.Tools(ctx, nil) {
-		if err != nil {
-			log.Fatal(err)
-		}
+	fmt.Println("Calling go_system_info...")
+	fmt.Println("--------------------------")
 
-		fmt.Printf("Name: %s\n", tool.Name)
-		fmt.Printf("Description: %s\n", tool.Description)
-		fmt.Println()
+	result, err := session.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "go_system_info",
+		Arguments: map[string]any{},
+	})
+
+	if err != nil {
+		log.Fatalf("Tool execution failed: %v", err)
+	}
+
+	if result.IsError {
+		log.Fatalf("Tool returned an error")
+	}
+
+	for _, content := range result.Content {
+		if textContent, ok := content.(*mcp.TextContent); ok {
+			fmt.Println(textContent.Text)
+		}
 	}
 }
