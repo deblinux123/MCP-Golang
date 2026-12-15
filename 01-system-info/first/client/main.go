@@ -53,22 +53,45 @@ func main() {
 	fmt.Println("Calling go_system_info...")
 	fmt.Println("--------------------------")
 
-	result, err := session.CallTool(ctx, &mcp.CallToolParams{
-		Name:      "go_system_info",
-		Arguments: map[string]any{},
-	})
+	fmt.Println("Available MCP Tools:")
+	fmt.Println("--------------------")
 
-	if err != nil {
-		log.Fatalf("Tool execution failed: %v", err)
+	for tool, err := range session.Tools(ctx, nil) {
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		fmt.Printf("- %s: %s\n", tool.Name, tool.Description)
 	}
 
-	if result.IsError {
-		log.Fatalf("Tool returned an error")
+	tools := []string{
+		"go_system_info",
+		"get_cpu_info",
+		"get_runtime_info",
 	}
 
-	for _, content := range result.Content {
-		if textContent, ok := content.(*mcp.TextContent); ok {
-			fmt.Println(textContent.Text)
+	for _, toolName := range tools {
+		fmt.Printf("\nExecuting: %s\n", toolName)
+		fmt.Println("--------------------")
+
+		result, err := session.CallTool(ctx, &mcp.CallToolParams{
+			Name:      toolName,
+			Arguments: map[string]any{},
+		})
+
+		if err != nil {
+			log.Fatalf("Tool execution failed: %v", err)
+		}
+
+		if result.IsError {
+			log.Fatalf("Tool returned an error")
+		}
+
+		for _, content := range result.Content {
+			if textContent, ok := content.(*mcp.TextContent); ok {
+				fmt.Println(textContent.Text)
+			}
 		}
 	}
+
 }
