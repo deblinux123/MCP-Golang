@@ -92,4 +92,23 @@ func main() {
 			fmt.Println(textContent.Text)
 		}
 	}
+
+	readNoteResult, err := session.CallTool(ctx, &mcp.CallToolParams{
+		Name: "read_note",
+		Arguments: map[string]any{
+			"filename": "../../etc/passwd",
+		},
+	})
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println("\nRead Note Result:")
+
+	for _, content := range readNoteResult.Content {
+		if textContent, ok := content.(*mcp.TextContent); ok {
+			fmt.Println(textContent.Text)
+		}
+	}
 }
