@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -12,6 +13,11 @@ import (
 type CreateNoteInput struct {
 	Title   string `json:"title"`
 	Content string `json:"content"`
+}
+
+type ListNote struct {
+	Notes []string `json:"notes"`
+	Count int      `json:"count"`
 }
 
 func createNote(
@@ -42,6 +48,38 @@ func createNote(
 	}, nil
 }
 
+func listNotes(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input struct{},
+) (*mcp.CallToolResult, ListNote, error) {
+	entries, err := os.ReadDir("notes")
+
+	if err != nil {
+		return nil, ListNote{}, fmt.Errorf("failed to read notes directory: %w")
+	}
+
+	var notes []string
+
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+
+		if filepath.Ext(entry.Name()) != ".md" {
+			continue
+		}
+
+		notes = append(notes, entry.Name())
+	}
+
+	output := ListNote{
+		Notes: notes,
+		Count: len(notes),
+	}
+
+	return nil, output, nil
+}
 func main() {
 	server := mcp.NewServer(
 		&mcp.Implementation{
@@ -56,6 +94,14 @@ func main() {
 			Name:        "create_note",
 			Description: "Create a new Markdown note.",
 		}, createNote,
+	)
+
+	mcp.AddTool(
+		server,
+		&mcp.Tool{
+			Name:        "list_notes",
+			Description: "List all Markdon notes.",
+		}, listNotes,
 	)
 
 	transport := &mcp.StdioTransport{}

@@ -59,8 +59,8 @@ func main() {
 	result, err := session.CallTool(ctx, &mcp.CallToolParams{
 		Name: "create_note",
 		Arguments: map[string]string{
-			"title":   "learning mcp",
-			"content": "Today i want to learned how create and discover MCP tools using golang.",
+			"title":   "learning rust",
+			"content": "i want to learn also becasue its so fast language and so helpfull.",
 		},
 	})
 
@@ -71,6 +71,23 @@ func main() {
 	fmt.Println("\nTool Execution Result:")
 
 	for _, content := range result.Content {
+		if textContent, ok := content.(*mcp.TextContent); ok {
+			fmt.Println(textContent.Text)
+		}
+	}
+
+	listResult, err := session.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "list_notes",
+		Arguments: map[string]any{},
+	})
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println("\nList Notes Reslts:")
+
+	for _, content := range listResult.Content {
 		if textContent, ok := content.(*mcp.TextContent); ok {
 			fmt.Println(textContent.Text)
 		}
