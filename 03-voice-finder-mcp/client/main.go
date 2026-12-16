@@ -49,7 +49,7 @@ func main() {
 	result, err := session.CallTool(ctx, &mcp.CallToolParams{
 		Name: "list_voices",
 		Arguments: map[string]any{
-			"language": "fa",
+			"language": "en",
 			"gender":   "",
 			"limit":    10,
 		},
