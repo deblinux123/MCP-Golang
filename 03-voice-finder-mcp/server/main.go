@@ -390,7 +390,7 @@ func (c *VoicfinderClient) GenerateVoice(
 
 	file, err := os.CreateTemp(
 		outputDir,
-		"voice-"+extension,
+		"voice-*"+extension,
 	)
 
 	if err != nil {
