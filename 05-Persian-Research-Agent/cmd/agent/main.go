@@ -1,0 +1,72 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"strings"
+
+	"github.com/deblinux123/MCP-Golang/05-Persian-Research-Agent/internal/agent"
+	"github.com/deblinux123/MCP-Golang/05-Persian-Research-Agent/internal/llm"
+)
+
+func main() {
+	ctx := context.Background()
+
+	fmt.Println("Persian Research Agent")
+	fmt.Println("======================")
+
+	fmt.Print("موضوع مقاله را وارد کن: ")
+
+	reader := bufio.NewReader(os.Stdin)
+
+	topic, err := reader.ReadString('\n')
+	if err != nil && len(topic) == 0 {
+		log.Fatal("read topic: ", err)
+	}
+
+	topic = strings.TrimSpace(topic)
+
+	if topic == "" {
+		log.Fatal("topic cannot be empty")
+	}
+
+	model, err := llm.NewOllamaClient()
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	nodes := agent.NewNode(model)
+
+	researchGraph, err := agent.NewResearchGraph(nodes)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println("\nدر حال اجرای Agent...")
+
+	result, err := researchGraph.Run(ctx, topic)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println("\nعنوان مقاله:")
+	fmt.Println(result.Title)
+
+	fmt.Println("\nساختار مقاله:")
+
+	for _, section := range result.Outline {
+		fmt.Println(section)
+	}
+
+	fmt.Println("\nبررسی مقاله:")
+	fmt.Println(result.Review)
+
+	fmt.Println("\nتولید مقاله با موفقیت انجام شد.")
+
+}
