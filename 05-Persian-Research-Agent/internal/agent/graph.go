@@ -55,12 +55,22 @@ func NewResearchGraph(nodes *Nodes) (*ResearchGraph, error) {
 		},
 	)
 
+	g.AddNode(
+		"save_paper",
+		"Save Persian research paper through MCP",
+		func(ctx context.Context, state ResearchState) (ResearchState, error) {
+			err := nodes.SavePaper(ctx, &state)
+			return state, err
+		},
+	)
+
 	g.SetEntryPoint("generate_title")
 
 	g.AddEdge("generate_title", "generate_outline")
 	g.AddEdge("generate_outline", "generate_paper")
 	g.AddEdge("generate_paper", "review_paper")
-	g.AddEdge("review_paper", graph.END)
+	g.AddEdge("review_paper", "save_paper")
+	g.AddEdge("save_paper", graph.END)
 
 	runnable, err := g.Compile()
 

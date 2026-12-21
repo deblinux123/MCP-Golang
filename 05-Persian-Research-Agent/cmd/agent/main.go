@@ -10,6 +10,7 @@ import (
 
 	"github.com/deblinux123/MCP-Golang/05-Persian-Research-Agent/internal/agent"
 	"github.com/deblinux123/MCP-Golang/05-Persian-Research-Agent/internal/llm"
+	"github.com/deblinux123/MCP-Golang/05-Persian-Research-Agent/internal/mcp"
 )
 
 func main() {
@@ -39,7 +40,20 @@ func main() {
 		log.Fatal(err)
 	}
 
+	mcpClient, err := mcp.NewClient(ctx)
+
+	if err != nil {
+		log.Fatal("connect to MCP Server: %w", err)
+	}
+
+	defer func() {
+		if err := mcpClient.Close(); err != nil {
+			log.Printf("Close MCP client: %v", err)
+		}
+	}()
+
 	nodes := agent.NewNode(model)
+	nodes.SetDocumentSaver(mcpClient)
 
 	researchGraph, err := agent.NewResearchGraph(nodes)
 
@@ -68,5 +82,7 @@ func main() {
 	fmt.Println(result.Review)
 
 	fmt.Println("\nتولید مقاله با موفقیت انجام شد.")
+	fmt.Println("\nمسیر فایل مقاله:")
+	fmt.Println(result.OuputPath)
 
 }

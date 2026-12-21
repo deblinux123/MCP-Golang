@@ -4,14 +4,24 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 )
 
 type LLM interface {
 	Generate(ctx context.Context, prompt string) (string, error)
 }
 
+type DocumentSaver interface {
+	SaveMarkdown(
+		ctx context.Context,
+		filename string,
+		content string,
+	) error
+}
+
 type Nodes struct {
-	llm LLM
+	llm   LLM
+	saver DocumentSaver
 }
 
 func NewNode(model LLM) *Nodes {
@@ -160,6 +170,55 @@ func (n *Nodes) ReviewPaper(
 	}
 
 	state.Review = strings.TrimSpace(review)
+
+	return nil
+}
+
+func (n *Nodes) SetDocumentSaver(saver DocumentSaver) {
+	n.saver = saver
+}
+
+func (n *Nodes) SavePaper(
+	ctx context.Context,
+	state *ResearchState,
+) error {
+	if n.saver == nil {
+		return fmt.Errorf("document saver is not configured")
+	}
+
+	if strings.TrimSpace(state.Content) == "" {
+		return fmt.Errorf("paper content is empty")
+	}
+
+	filename := fmt.Sprintf(
+		"persian-research-%d.md",
+		time.Now().Unix(),
+	)
+
+	content := fmt.Sprintf(`# %s
+
+%s
+
+---
+
+## ارزیابی مقاله
+
+%s
+`,
+		state.Title,
+		state.Content,
+		state.Review,
+	)
+
+	if err := n.saver.SaveMarkdown(
+		ctx,
+		filename,
+		content,
+	); err != nil {
+		return fmt.Errorf("save paper through MCP: %w", err)
+	}
+
+	state.OuputPath = "05-Persian-Research-Agent/documents/" + filename
 
 	return nil
 }
