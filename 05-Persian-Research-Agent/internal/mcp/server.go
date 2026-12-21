@@ -17,9 +17,13 @@ func NewServer() *Server {
 		Version: "1.0.0",
 	}, nil)
 
-	return &Server{
+	s := &Server{
 		server: server,
 	}
+
+	s.RegisterTools()
+	s.RegisterListDocumentsTool()
+	return s
 }
 
 func (s *Server) Run() error {
