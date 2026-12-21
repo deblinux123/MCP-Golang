@@ -2,79 +2,65 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"net/http"
-	"time"
+	"log"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const weatherURL = "https://api.open-meteo.com/v1/forecast?latitude=35.6892&longitude=51.3890&current=temperature_2m,relative_humidity_2m,wind_speed_10m&timezone=Asia%2FTehran"
-
-type WeatherResponse struct {
-	Latitude  float64        `json:"latitude"`
-	Longitude float64        `json:"longitude"`
-	Timezone  string         `json:"timezone"`
-	Current   CurrentWeather `json:"current"`
+type GetWeatherInput struct {
+	Latitude  float64 `json:"latitude" jsonschema:"Latitude of the location, between -90 and 90"`
+	Longitude float64 `json:"longitude" jsonschema:"Longitude of the location, between -180 and 180"`
 }
 
-type CurrentWeather struct {
-	Time             string  `json:"time"`
-	Temperature      float64 `json:"temperature_2m"`
-	RelativeHumidity int     `json:"relative_humidity_2m"`
-	WindSpeed        float64 `json:"wind_speed_10m"`
+func getCurrentWeather(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input GetWeatherInput,
+) (*mcp.CallToolResult, any, error) {
+	client := NewWeatherClient()
+
+	weather, err := client.GetCurrentWeather(ctx, input.Latitude, input.Longitude)
+
+	if err != nil {
+		return nil, nil, fmt.Errorf("get current weather: %w", err)
+	}
+
+	result := fmt.Sprintf(
+		"Weather in %s\nTime: %s\nTemperature: %.1f°C\nHumidity: %d%%\nWind Speed: %.1f km/h",
+		weather.Timezone,
+		weather.Current.Time,
+		weather.Current.Temperature,
+		weather.Current.RelativeHumidity,
+		weather.Current.WindSpeed,
+	)
+
+	return &mcp.CallToolResult{
+		Content: []mcp.Content{
+			&mcp.TextContent{
+				Text: result,
+			},
+		},
+	}, nil, nil
 }
 
 func main() {
-	ctx, cancel := context.WithTimeout(
-		context.Background(),
-		15*time.Second,
+	server := mcp.NewServer(&mcp.Implementation{
+		Name:    "weather-mcp",
+		Version: "1.0.0",
+	}, nil)
+
+	mcp.AddTool(
+		server,
+		&mcp.Tool{
+			Name:        "get_current_weather",
+			Description: "Get current weather for a location using latitude and longitude.",
+		}, getCurrentWeather,
 	)
 
-	defer cancel()
+	log.Println("Weather MCP Server started.")
 
-	req, err := http.NewRequestWithContext(
-		ctx,
-		http.MethodGet,
-		weatherURL,
-		nil,
-	)
-
-	if err != nil {
-		fmt.Println("Request creation error:", err)
-		return
+	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
+		log.Println("MCP Server Error:", err)
 	}
-
-	client := &http.Client{
-		Timeout: 15 * time.Second,
-	}
-
-	resp, err := client.Do(req)
-
-	if err != nil {
-		fmt.Println("HTTP request error:", err)
-		return
-	}
-
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		fmt.Printf("Api returned status: %s", resp.Status)
-		return
-	}
-
-	var weather WeatherResponse
-
-	if err := json.NewDecoder(resp.Body).Decode(&weather); err != nil {
-		fmt.Println("JSON decoding error:", err)
-		return
-	}
-
-	fmt.Println("Weather Information")
-	fmt.Println("=======================")
-
-	fmt.Println("Location:", weather.Timezone)
-	fmt.Println("Time:", weather.Current.Time)
-	fmt.Printf("Temperature: %.1f°C\n", weather.Current.Temperature)
-	fmt.Printf("Humidity: %d%%\n", weather.Current.RelativeHumidity)
-	fmt.Printf("Wind Speed: %.1f km/h\n", weather.Current.WindSpeed)
 }
