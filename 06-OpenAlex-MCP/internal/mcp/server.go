@@ -1,6 +1,8 @@
 package mcp
 
 import (
+	"context"
+
 	"github.com/deblinux123/MCP-Golang/06-OpenAlex-MCP/internal/openalex"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -26,4 +28,8 @@ func NewServer() *Server {
 	s.RegisterTools()
 
 	return s
+}
+
+func (s *Server) Run(ctx context.Context) error {
+	return s.server.Run(ctx, &mcp.StdioTransport{})
 }
