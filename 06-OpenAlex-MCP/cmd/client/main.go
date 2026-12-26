@@ -107,4 +107,30 @@ func main() {
 
 	fmt.Println(string(workOutput))
 
+	fmt.Println("\n=============================================")
+	fmt.Println("Getting citing works...")
+	fmt.Println("=============================================")
+
+	citingResult, err := session.CallTool(ctx, &mcp.CallToolParams{
+		Name: "get_citing_works",
+		Arguments: map[string]any{
+			"work_id":  "W4327518725",
+			"per_page": 3,
+		},
+	})
+
+	if err != nil {
+		log.Fatalf("Get citing works failed: %v", err)
+	}
+
+	if citingResult.IsError {
+		log.Fatal("Get citing works tool returned an error")
+	}
+
+	citingOutput, err := json.MarshalIndent(citingResult, "", "  ")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println(string(citingOutput))
 }
